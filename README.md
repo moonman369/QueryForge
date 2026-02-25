@@ -39,11 +39,20 @@ Expected schema:
 CREATE TABLE sales (
     id INTEGER PRIMARY KEY,
     month TEXT,
-    revenue FLOAT
+    revenue FLOAT,
+    year INTEGER
 );
 ```
 
-## 4. Start Streamlit
+## 4. Add year column and seed random rows
+
+Run this once to ensure `year` exists and insert 100 random rows:
+
+```bash
+python scripts/add_year_and_seed_sales.py
+```
+
+## 5. Start Streamlit
 
 ```bash
 streamlit run run.py

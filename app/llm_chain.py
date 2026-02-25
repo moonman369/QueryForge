@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from typing import Any
 
-from langchain.chains import create_sql_query_chain
+try:
+    from langchain.chains import create_sql_query_chain
+except ModuleNotFoundError:
+    from langchain_classic.chains.sql_database.query import create_sql_query_chain
 from langchain_community.agent_toolkits import create_sql_agent
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
@@ -42,12 +46,29 @@ class QueryForgeService:
         except Exception:
             self.sql_agent = None
 
+    def _looks_like_sql(self, text: str) -> bool:
+        normalized = text.strip()
+        return bool(
+            normalized
+            and re.search(r"\bSELECT\b", normalized, flags=re.IGNORECASE)
+            and re.search(r"\bFROM\b", normalized, flags=re.IGNORECASE)
+        )
+
     def _extract_sql(self, raw_output: Any) -> str:
         if isinstance(raw_output, str):
             return raw_output
 
         if isinstance(raw_output, dict):
-            for key in ("query", "sql", "result", "output"):
+            for key in ("sql", "result", "output", "query"):
+                value = raw_output.get(key)
+                if isinstance(value, str) and self._looks_like_sql(value):
+                    return value
+
+            for value in raw_output.values():
+                if isinstance(value, str) and self._looks_like_sql(value):
+                    return value
+
+            for key in ("output", "result", "sql", "query"):
                 value = raw_output.get(key)
                 if isinstance(value, str) and value.strip():
                     return value
